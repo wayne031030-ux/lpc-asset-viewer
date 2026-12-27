@@ -1,0 +1,2347 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LPC 素材庫" />
+  <meta name="theme-color" content="#0d1117" />
+  <title>LPC 素材視覺鑑賞器 · Universal LPC Viewer</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --bg-elev: #161b22;
+      --bg-card: #1c222b;
+      --bg-chip: #232a35;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text: #f0f4f8;
+      --text-dim: #8b949e;
+      --accent: #58a6ff;
+      --accent-soft: rgba(88, 166, 255, 0.16);
+      --ok: #3fb950;
+      --warn: #d29922;
+      --danger: #f85149;
+      --purple: #bc8cff;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+      overscroll-behavior: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    canvas {
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* App Shell */
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+      padding-top: var(--safe-top);
+      padding-left: var(--safe-left);
+      padding-right: var(--safe-right);
+      overflow: hidden;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .brand-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #58a6ff, #bc8cff);
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      font-weight: 800;
+      color: #0d1117;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .count-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-chip);
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+
+    .icon-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg-chip);
+      color: var(--text);
+      border-radius: 9px;
+      height: 32px;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .icon-btn.warn-active {
+      background: rgba(63, 185, 80, 0.18);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .icon-btn.pin-active {
+      background: rgba(188, 140, 255, 0.18);
+      border-color: var(--purple);
+      color: var(--purple);
+    }
+
+    /* Search Drawer */
+    .search-bar {
+      display: none;
+      padding: 8px 12px;
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .search-bar.open {
+      display: flex;
+    }
+
+    .search-input {
+      flex: 1;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text);
+      padding: 0 12px;
+      font-size: 15px; /* >=15px prevents iOS Safari auto-zoom */
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    /* Main Split Container */
+    .main {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Stage + Controls Pane */
+    .inspector-pane {
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* Live Preview Stage */
+    .stage-wrap {
+      position: relative;
+      height: 215px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      user-select: none;
+      touch-action: pan-y;
+    }
+
+    .stage-bg-checker {
+      background-color: #161b22;
+      background-image:
+        linear-gradient(45deg, #212834 25%, transparent 25%),
+        linear-gradient(-45deg, #212834 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #212834 75%),
+        linear-gradient(-45deg, transparent 75%, #212834 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+
+    .stage-bg-dark {
+      background: radial-gradient(circle at center, #222938 0%, #0e1218 100%);
+    }
+
+    .stage-bg-grass {
+      background: radial-gradient(circle at center, #4f8c4d 0%, #2d5a34 100%);
+    }
+
+    .stage-bg-light {
+      background: #e6ebf1;
+    }
+
+    .stage-canvas {
+      display: block;
+      transition: opacity 0.12s ease;
+    }
+
+    .stage-canvas.loading {
+      opacity: 0.45;
+    }
+
+    /* Stage Overlays */
+    .stage-top-left {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      right: 125px;
+      pointer-events: none;
+    }
+
+    .stage-item-name {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      background: rgba(13, 17, 23, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 4px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stage-item-meta {
+      margin-top: 4px;
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .mini-tag {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(13, 17, 23, 0.72);
+      color: #c9d1d9;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .mini-tag.safe { color: #56d364; border-color: rgba(86, 211, 100, 0.35); }
+    .mini-tag.copyleft { color: #e3b341; border-color: rgba(227, 179, 65, 0.35); }
+
+    .stage-top-right {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      display: flex;
+      gap: 5px;
+      z-index: 5;
+    }
+
+    .stage-pill {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(13, 17, 23, 0.74);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #f0f4f8;
+      border-radius: 8px;
+      height: 28px;
+      padding: 0 8px;
+      font-size: 11px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .stage-pill:active { transform: scale(0.94); }
+    .stage-pill.active {
+      background: rgba(188, 140, 255, 0.28);
+      border-color: var(--purple);
+      color: #e2c5ff;
+    }
+
+    /* Prev/Next Nav Chevrons */
+    .stage-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 34px;
+      height: 52px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(13, 17, 23, 0.52);
+      color: #fff;
+      font-size: 20px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      z-index: 4;
+    }
+
+    .stage-nav:active { background: rgba(88, 166, 255, 0.35); }
+    .stage-nav.prev { left: 6px; }
+    .stage-nav.next { right: 6px; }
+
+    /* Bottom Stage Controls */
+    .stage-bottom-bar {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      right: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .stage-ctrl-group {
+      display: flex;
+      gap: 4px;
+      pointer-events: auto;
+    }
+
+    .dir-btn {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(13, 17, 23, 0.72);
+      color: #c9d1d9;
+      font-size: 13px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .dir-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0d1117;
+    }
+
+    /* Parameter Strips */
+    .param-strips {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 10px;
+      background: var(--bg-elev);
+    }
+
+    .h-scroll {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 1px;
+    }
+
+    .h-scroll::-webkit-scrollbar { display: none; }
+
+    .strip-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-dim);
+      white-space: nowrap;
+      flex-shrink: 0;
+      min-width: 32px;
+    }
+
+    .chip {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg-chip);
+      color: #d0d7de;
+      border-radius: 999px;
+      height: 28px;
+      padding: 0 11px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    .chip:active { transform: scale(0.95); }
+
+    .chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0d1117;
+    }
+
+    .chip.disabled {
+      opacity: 0.32;
+      pointer-events: none;
+    }
+
+    /* Swatch Dots */
+    .swatch-btn {
+      appearance: none;
+      border: 2px solid rgba(255, 255, 255, 0.15);
+      border-radius: 999px;
+      height: 28px;
+      padding: 0 9px 0 5px;
+      background: var(--bg-chip);
+      color: #d0d7de;
+      font-size: 11px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .swatch-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #fff;
+    }
+
+    .swatch-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      flex-shrink: 0;
+    }
+
+    /* Catalog Pane */
+    .catalog-pane {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .cat-header {
+      padding: 8px 10px 6px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .cat-tab {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text-dim);
+      border-radius: 10px;
+      height: 32px;
+      padding: 0 12px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .cat-tab .n {
+      font-size: 10px;
+      opacity: 0.7;
+      font-weight: 600;
+    }
+
+    .cat-tab.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .subcat-tab {
+      appearance: none;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-dim);
+      border-radius: 7px;
+      height: 25px;
+      padding: 0 9px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .subcat-tab.active {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    /* Asset Grid */
+    .grid-scroll {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 10px 10px calc(18px + var(--safe-bottom));
+    }
+
+    .asset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .asset-card {
+      position: relative;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 6px 7px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s, transform 0.1s;
+      overflow: hidden;
+    }
+
+    .asset-card:active { transform: scale(0.96); }
+
+    .asset-card.selected {
+      border-color: var(--accent);
+      background: rgba(88, 166, 255, 0.12);
+      box-shadow: 0 0 0 1px rgba(88, 166, 255, 0.35);
+    }
+
+    .asset-card.pinned::after {
+      content: "📌";
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      font-size: 11px;
+      background: rgba(188, 140, 255, 0.25);
+      border-radius: 5px;
+      padding: 1px 3px;
+    }
+
+    .thumb-box {
+      width: 68px;
+      height: 68px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: rgba(13, 17, 23, 0.5);
+      margin-bottom: 5px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .thumb-canvas {
+      width: 64px;
+      height: 64px;
+    }
+
+    .thumb-placeholder {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+
+    .asset-name {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text);
+      text-align: center;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      width: 100%;
+      min-height: 27px;
+    }
+
+    .asset-sub {
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 9.5px;
+      color: var(--text-dim);
+      width: 100%;
+    }
+
+    .lic-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .lic-dot.safe { background: var(--ok); }
+    .lic-dot.copyleft { background: var(--warn); }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--text-dim);
+      font-size: 14px;
+    }
+
+    /* Loading Overlay */
+    .loader-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .loader-overlay.hidden { display: none; }
+
+    .spinner {
+      width: 38px;
+      height: 38px;
+      border: 3px solid rgba(88, 166, 255, 0.2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Modal Sheet (Bottom Sheet on iPhone, Centered on Desktop) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 80;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 680px;
+      max-height: 85dvh;
+      background: var(--bg-elev);
+      border-top-left-radius: 18px;
+      border-top-right-radius: 18px;
+      border: 1px solid var(--border-strong);
+      border-bottom: none;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding-bottom: var(--safe-bottom);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .modal-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 14px 16px 20px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .sheet-preview-box {
+      overflow: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 10px;
+      max-height: 55dvh;
+      text-align: center;
+    }
+
+    .credit-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .credit-card a {
+      color: var(--accent);
+      word-break: break-all;
+    }
+
+    .pinned-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(20px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(22, 27, 34, 0.94);
+      border: 1px solid var(--border-strong);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 95;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Desktop / iPad Landscape Responsive Layout */
+    @media (min-width: 900px) {
+      .main {
+        flex-direction: row;
+      }
+      .inspector-pane {
+        width: 420px;
+        border-bottom: none;
+        border-right: 1px solid var(--border);
+        overflow-y: auto;
+      }
+      .stage-wrap {
+        height: 360px;
+      }
+      .asset-grid {
+        grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+        gap: 10px;
+      }
+      .modal-backdrop {
+        align-items: center;
+        padding: 24px;
+      }
+      .modal-sheet {
+        border-radius: 16px;
+        border-bottom: 1px solid var(--border-strong);
+      }
+    }
+
+    @media (min-width: 480px) and (max-width: 899px) {
+      .asset-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="loader" class="loader-overlay">
+    <div class="spinner"></div>
+    <div id="loaderText" style="font-size:15px;font-weight:700;">正在連線 Universal LPC 官方素材庫...</div>
+    <div id="loaderSub" style="font-size:12px;color:var(--text-dim);max-width:300px;">自動讀取最新分類索引、調色盤與 650+ 模組化像素素材</div>
+    <button id="retryBtn" class="icon-btn" style="display:none;margin-top:6px;">重新嘗試連線</button>
+  </div>
+
+  <div class="app">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">LP</div>
+        <div class="brand-title">LPC 素材庫</div>
+        <span id="countBadge" class="count-badge">--</span>
+      </div>
+      <button id="btnSearchToggle" class="icon-btn" title="搜尋素材">🔍</button>
+      <button id="btnMannequin" class="icon-btn active" title="切換顯示基礎素體參考">🧍素體</button>
+      <button id="btnSafeOnly" class="icon-btn" title="僅顯示商用友善授權 (CC0 / OGA-BY)">⚖️商用</button>
+      <button id="btnPinnedModal" class="icon-btn" style="display:none;" title="管理目前疊穿的圖層">📌<span id="pinnedCount">0</span></button>
+    </header>
+
+    <!-- Collapsible Search Bar -->
+    <div id="searchBar" class="search-bar">
+      <input id="searchInput" class="search-input" type="search" placeholder="搜尋素材名稱、分類或作者（如 sword, hair, hat...）" autocomplete="off" />
+      <button id="btnClearSearch" class="icon-btn">清除</button>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main">
+      <!-- Top/Left: Live Interactive Stage + Quick Controls -->
+      <section class="inspector-pane">
+        <div id="stageWrap" class="stage-wrap stage-bg-checker">
+          <canvas id="stageCanvas" class="stage-canvas" width="256" height="256"></canvas>
+
+          <div class="stage-top-left">
+            <div id="stageItemName" class="stage-item-name">載入中...</div>
+            <div id="stageItemMeta" class="stage-item-meta"></div>
+          </div>
+
+          <div class="stage-top-right">
+            <button id="btnPinItem" class="stage-pill" title="將目前素材固定疊穿在素體上">📌疊穿</button>
+            <button id="btnSheetModal" class="stage-pill" title="檢視完整 Spritesheet 與下載">🖼整圖</button>
+            <button id="btnCreditsModal" class="stage-pill" title="查看作者與授權條款">ⓘ授權</button>
+          </div>
+
+          <button id="btnPrev" class="stage-nav prev" aria-label="上一個素材">‹</button>
+          <button id="btnNext" class="stage-nav next" aria-label="下一個素材">›</button>
+
+          <div class="stage-bottom-bar">
+            <div class="stage-ctrl-group" id="dirGroup">
+              <button class="dir-btn" data-dir="0" title="朝上 (北)">↑</button>
+              <button class="dir-btn" data-dir="1" title="朝左 (西)">←</button>
+              <button class="dir-btn active" data-dir="2" title="朝下 (南)">↓</button>
+              <button class="dir-btn" data-dir="3" title="朝右 (東)">→</button>
+            </div>
+            <div class="stage-ctrl-group">
+              <button id="btnPlayPause" class="stage-pill" title="播放/暫停">⏸</button>
+              <button id="btnSpeed" class="stage-pill" title="切換播放速度">1x</button>
+              <button id="btnZoom" class="stage-pill" title="切換縮放倍率">3x</button>
+              <button id="btnBgCycle" class="stage-pill" title="切換背景">🎨</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Parameter Strips -->
+        <div class="param-strips">
+          <div class="h-scroll" id="bodyTypeRow">
+            <span class="strip-label">體型</span>
+          </div>
+          <div class="h-scroll" id="animRow">
+            <span class="strip-label">動作</span>
+          </div>
+          <div class="h-scroll" id="channelRow" style="display:none;">
+            <span class="strip-label">部位</span>
+          </div>
+          <div class="h-scroll" id="variantRow">
+            <span class="strip-label">色盤</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom/Right: Categories & Visual Grid -->
+      <section class="catalog-pane">
+        <div class="cat-header">
+          <div class="h-scroll" id="catTabs"></div>
+          <div class="h-scroll" id="subcatTabs" style="display:none;"></div>
+        </div>
+        <div class="grid-scroll" id="gridScroll">
+          <div class="asset-grid" id="assetGrid"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div id="modalTitle" class="modal-title">標題</div>
+        <button id="btnModalClose" class="icon-btn">✕ 關閉</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module">
+    const BASE_URL = "https://liberatedpixelcup.github.io/Universal-LPC-Spritesheet-Character-Generator/";
+
+    // Fallback hashes (verified 2026-12) used only if dynamic index discovery fails
+    const FALLBACK_MODULES = {
+      index: "assets/index-metadata-C_uOHjVf.js",
+      item: "assets/item-metadata-CZyQr7ou.js",
+      layers: "assets/layers-metadata-Q9Rn6Pxx.js",
+      palette: "assets/palette-metadata-BXTIzKrQ.js",
+      credits: "assets/credits-metadata-BTlxaW6m.js"
+    };
+
+    const CAT_LABELS = {
+      all: "全部",
+      body: "身體",
+      head: "頭部",
+      hair: "髮型",
+      headwear: "頭飾",
+      arms: "手臂",
+      torso: "上身",
+      legs: "下身",
+      feet: "腳部",
+      tools: "工具",
+      weapons: "武器"
+    };
+
+    const BODY_TYPES = [
+      { id: "male", label: "男 Male" },
+      { id: "female", label: "女 Female" },
+      { id: "teen", label: "少年 Teen" },
+      { id: "child", label: "孩童 Child" },
+      { id: "muscular", label: "壯碩 Muscular" },
+      { id: "pregnant", label: "孕婦 Pregnant" }
+    ];
+
+    const ANIM_CONFIG = {
+      walk: { label: "行走 Walk", folder: "walk", cycle: [1,2,3,4,5,6,7,8], rows: 4 },
+      idle: { label: "待機 Idle", folder: "idle", cycle: [0,0,1], rows: 4 },
+      run: { label: "奔跑 Run", folder: "run", cycle: [0,1,2,3,4,5,6,7], rows: 4 },
+      slash: { label: "揮砍 Slash", folder: "slash", cycle: [0,1,2,3,4,5], rows: 4 },
+      thrust: { label: "突刺 Thrust", folder: "thrust", cycle: [0,1,2,3,4,5,6,7], rows: 4 },
+      spellcast: { label: "施法 Cast", folder: "spellcast", cycle: [0,1,2,3,4,5,6], rows: 4 },
+      shoot: { label: "射擊 Shoot", folder: "shoot", cycle: [0,1,2,3,4,5,6,7,8,9,10,11,12], rows: 4 },
+      jump: { label: "跳躍 Jump", folder: "jump", cycle: [0,1,2,3,4,1], rows: 4 },
+      sit: { label: "坐下 Sit", folder: "sit", cycle: [0,0,0,1,1,1,2,2,2], rows: 4 },
+      emote: { label: "表情 Emote", folder: "emote", cycle: [0,0,0,1,1,1,2,2,2], rows: 4 },
+      climb: { label: "攀爬 Climb", folder: "climb", cycle: [0,1,2,3,4,5], rows: 1 },
+      hurt: { label: "受傷 Hurt", folder: "hurt", cycle: [0,1,2,3,4,5], rows: 1 },
+      combat: { label: "戰鬥待機 Combat", folder: "combat_idle", cycle: [0,0,1], rows: 4 },
+      "1h_slash": { label: "單手砍 1H Slash", folder: "backslash", cycle: [0,1,2,3,4,5,6], rows: 4 },
+      "1h_backslash": { label: "反手砍 Backslash", folder: "backslash", cycle: [0,1,2,3,4,5,7,8,9,10,11,12], rows: 4 },
+      "1h_halfslash": { label: "半揮砍 Halfslash", folder: "halfslash", cycle: [0,1,2,3,4,5], rows: 4 },
+      watering: { label: "澆水 Watering", folder: "thrust", cycle: [0,1,4,4,4,5], rows: 4 },
+      // Custom animations (oversize & tools)
+      wheelchair: { label: "輪椅 Wheelchair", frameSize: 64, baseAnim: "sit", cycle: [0,1], rows: 4, custom: true },
+      walk_128: { label: "行走 128px", frameSize: 128, baseAnim: "walk", cycle: [1,2,3,4,5,6,7,8], rows: 4, custom: true },
+      slash_128: { label: "揮砍 128px", frameSize: 128, baseAnim: "slash", cycle: [0,1,2,3,4,5], rows: 4, custom: true },
+      thrust_128: { label: "突刺 128px", frameSize: 128, baseAnim: "thrust", cycle: [0,1,2,3,4,5,6,7], rows: 4, custom: true },
+      backslash_128: { label: "反手砍 128px", frameSize: 128, baseAnim: "1h_backslash", cycle: [0,1,2,3,4,5,6,7,8,9,10,11,12], rows: 4, custom: true },
+      halfslash_128: { label: "半揮砍 128px", frameSize: 128, baseAnim: "1h_halfslash", cycle: [0,1,2,3,4,5], rows: 4, custom: true },
+      tool_rod: { label: "釣竿 128px", frameSize: 128, baseAnim: "thrust", cycle: [0,1,2,3,4,5,4,4,5,4,2,3], rows: 4, custom: true },
+      tool_axe: { label: "伐木斧 128px", frameSize: 128, baseAnim: "slash", cycle: [0,1,2,3,4,5], rows: 4, custom: true },
+      tool_hammer: { label: "鐵鎚 128px", frameSize: 128, baseAnim: "slash", cycle: [0,1,2,3,4,5], rows: 4, custom: true },
+      slash_oversize: { label: "大武器揮砍 192px", frameSize: 192, baseAnim: "slash", cycle: [0,1,2,3,4,5], rows: 4, custom: true },
+      slash_reverse_oversize: { label: "大武器反砍 192px", frameSize: 192, baseAnim: "slash", cycle: [0,1,2,3,4,5], rows: 4, custom: true },
+      thrust_oversize: { label: "大武器突刺 192px", frameSize: 192, baseAnim: "thrust", cycle: [0,1,2,3,4,5,6,7], rows: 4, custom: true },
+      whip_oversize: { label: "長鞭 192px", frameSize: 192, baseAnim: "slash", cycle: [0,1,2,3,4,5], rows: 4, custom: true },
+      tool_whip: { label: "長鞭 192px", frameSize: 192, baseAnim: "slash", cycle: [0,1,2,3,4,5], rows: 4, custom: true }
+    };
+
+    const BG_MODES = ["stage-bg-checker", "stage-bg-dark", "stage-bg-grass", "stage-bg-light"];
+    const SPEEDS = [0.5, 1, 1.5, 2];
+    const ZOOMS = [2, 3, 4, 1];
+
+    // App State
+    const state = {
+      categoryTree: null,
+      metadataIndexes: null,
+      itemMetadata: null,
+      itemLayers: null,
+      paletteMetadata: null,
+      itemCredits: null,
+      catalog: [], // flat enriched array of all 657 items
+      filtered: [],
+      catMap: {}, // topCat -> { subcats: Map(subName -> label), count }
+
+      activeCat: "all",
+      activeSubcat: "all",
+      searchQuery: "",
+      safeOnly: false,
+      showMannequin: true,
+
+      selectedId: null,
+      bodyType: "male",
+      animation: "walk",
+      direction: 2, // 0=N, 1=W, 2=S, 3=E
+      playing: true,
+      speedIdx: 1,
+      zoomIdx: 1,
+      bgIdx: 0,
+
+      // Per-item selected variant or recolor channels: id -> { variant, recolors: { chIdx: paletteKey } }
+      itemChoices: new Map(),
+      activeChannelIdx: 0,
+
+      // Pinned try-on items: Map(id -> { id, variant, recolors })
+      pinned: new Map(),
+
+      // Current decoded render layers for the stage
+      stageLayers: [], // [{ zPos, img, frameSize, isBase }]
+      stageFrameSize: 64,
+      stageRenderToken: 0,
+      animStep: 0,
+      lastFrameTime: 0
+    };
+
+    // Image & Recolor Cache with concurrency queue
+    const rawImgCache = new Map(); // url -> Promise<HTMLImageElement|null>
+    const recolorCache = new Map(); // cacheKey -> HTMLCanvasElement
+    const MAX_RECOLOR_CACHE = 180;
+    const loadQueue = [];
+    let activeLoads = 0;
+    const MAX_CONCURRENT_LOADS = 6;
+
+    function loadImage(url, highPriority = false) {
+      if (rawImgCache.has(url)) return rawImgCache.get(url);
+      const p = new Promise((resolve) => {
+        const task = () => {
+          activeLoads++;
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => {
+            activeLoads--;
+            pumpQueue();
+            resolve(img);
+          };
+          img.onerror = () => {
+            activeLoads--;
+            pumpQueue();
+            resolve(null);
+          };
+          img.src = url;
+        };
+        if (highPriority) loadQueue.unshift(task);
+        else loadQueue.push(task);
+        pumpQueue();
+      });
+      rawImgCache.set(url, p);
+      return p;
+    }
+
+    function pumpQueue() {
+      while (activeLoads < MAX_CONCURRENT_LOADS && loadQueue.length > 0) {
+        const fn = loadQueue.shift();
+        fn();
+      }
+    }
+
+    // --- Metadata Discovery & Loading ---
+    async function discoverAndLoadMetadata() {
+      const loaderText = document.getElementById("loaderText");
+      const loaderSub = document.getElementById("loaderSub");
+      const retryBtn = document.getElementById("retryBtn");
+      retryBtn.style.display = "none";
+
+      let urls = { ...FALLBACK_MODULES };
+      try {
+        loaderText.textContent = "正在取得最新 LPC 素材索引...";
+        const htmlRes = await fetch(BASE_URL, { cache: "no-cache" });
+        if (htmlRes.ok) {
+          const html = await htmlRes.text();
+          const mIndex = html.match(/assets\/index-metadata-[A-Za-z0-9_-]+\.js/);
+          const mItem = html.match(/assets\/item-metadata-[A-Za-z0-9_-]+\.js/);
+          const mLayers = html.match(/assets\/layers-metadata-[A-Za-z0-9_-]+\.js/);
+          const mMain = html.match(/assets\/main-[A-Za-z0-9_-]+\.js/);
+          if (mIndex) urls.index = mIndex[0];
+          if (mItem) urls.item = mItem[0];
+          if (mLayers) urls.layers = mLayers[0];
+
+          if (mMain) {
+            const mainRes = await fetch(BASE_URL + mMain[0]);
+            if (mainRes.ok) {
+              const mainJs = await mainRes.text();
+              const mPal = mainJs.match(/palette-metadata-[A-Za-z0-9_-]+\.js/);
+              const mCred = mainJs.match(/credits-metadata-[A-Za-z0-9_-]+\.js/);
+              if (mPal) urls.palette = "assets/" + mPal[0];
+              if (mCred) urls.credits = "assets/" + mCred[0];
+            }
+          }
+        }
+      } catch (e) {
+        console.warn("Dynamic discovery failed, trying fallback hashes:", e);
+      }
+
+      try {
+        loaderText.textContent = "正在載入 650+ 像素素材資料...";
+        loaderSub.textContent = "下載分類樹、圖層定義、調色盤與作者授權資料";
+
+        const [idxMod, itemMod, layerMod, palMod, credMod] = await Promise.all([
+          import(BASE_URL + urls.index),
+          import(BASE_URL + urls.item),
+          import(BASE_URL + urls.layers),
+          import(BASE_URL + urls.palette),
+          import(BASE_URL + urls.credits)
+        ]);
+
+        state.categoryTree = idxMod.categoryTree;
+        state.metadataIndexes = idxMod.metadataIndexes;
+        state.itemMetadata = itemMod.itemMetadata;
+        state.itemLayers = layerMod.itemLayers;
+        state.paletteMetadata = palMod.paletteMetadata;
+        state.itemCredits = credMod.itemCredits;
+
+        buildCatalog();
+        document.getElementById("loader").classList.add("hidden");
+        initUI();
+      } catch (err) {
+        console.error(err);
+        loaderText.textContent = "無法載入 LPC 線上素材庫";
+        loaderSub.textContent = "請確認裝置已連網，且透過 Safari / 網頁伺服器開啟（勿在 iOS 檔案 App 預覽視窗直接點開）。錯誤：" + (err?.message || err);
+        retryBtn.style.display = "inline-flex";
+      }
+    }
+
+    // --- License Classification ---
+    function analyzeLicenses(credits) {
+      const licSet = new Set();
+      const authorsSet = new Set();
+      for (const c of credits || []) {
+        (c.licenses || []).forEach(l => licSet.add(l));
+        (c.authors || []).forEach(a => authorsSet.add(a));
+      }
+      const licenses = [...licSet];
+      // Commercial/DRM-friendly if EVERY credit entry offers at least one CC0 or OGA-BY option
+      let commercialSafe = (credits && credits.length > 0);
+      for (const c of credits || []) {
+        const lics = c.licenses || [];
+        const hasPermissive = lics.some(l => /^CC0/i.test(l) || /^OGA-BY/i.test(l));
+        if (!hasPermissive) {
+          commercialSafe = false;
+          break;
+        }
+      }
+      let shortBadge = "Open";
+      if (licenses.some(l => /^CC0/i.test(l)) && commercialSafe && (credits || []).every(c => (c.licenses||[]).some(l => /^CC0/i.test(l)))) {
+        shortBadge = "CC0";
+      } else if (commercialSafe) {
+        shortBadge = "OGA-BY";
+      } else if (licenses.some(l => /^CC-BY(?!-SA)/i.test(l))) {
+        shortBadge = "CC-BY";
+      } else if (licenses.some(l => /CC-BY-SA/i.test(l))) {
+        shortBadge = "CC-BY-SA";
+      } else if (licenses.some(l => /GPL/i.test(l))) {
+        shortBadge = "GPL";
+      }
+      return { licenses, authors: [...authorsSet], commercialSafe, shortBadge };
+    }
+
+    // --- Catalog Construction ---
+    function buildCatalog() {
+      const seen = new Set();
+      const list = [];
+      const catMap = {};
+
+      function walkTree(node, topCat, subTrail) {
+        if (!node) return;
+        const items = node.items || [];
+        for (const id of items) {
+          if (seen.has(id) || !state.itemMetadata[id]) continue;
+          seen.add(id);
+          const meta = state.itemMetadata[id];
+          const layers = state.itemLayers[id] || {};
+          const credits = state.itemCredits[id] || [];
+          const licInfo = analyzeLicenses(credits);
+          const variants = state.metadataIndexes.variantArrays?.[meta.v] || [];
+          const hasRecolors = Array.isArray(meta.recolors) && meta.recolors.length > 0;
+
+          // Resolve recolor channel options
+          const recolorChannels = (meta.recolors || []).map((rc, idx) => {
+            let opts = [];
+            if (rc.variants && rc.variants.length > 0) {
+              opts = rc.variants;
+            } else if (idx === 0 && meta.r !== undefined) {
+              opts = state.metadataIndexes.recolorVariantArrays?.[meta.r] || [];
+            } else if (rc.p !== undefined && state.metadataIndexes.paletteArrays?.[rc.p]) {
+              const pObj = state.metadataIndexes.paletteArrays[rc.p];
+              for (const [k, arr] of Object.entries(pObj)) {
+                const [mat, ver] = k.split(".");
+                for (const name of arr) {
+                  let prefix = mat === rc.material ? "" : mat + ".";
+                  if (ver !== rc.default) prefix += ver + ".";
+                  opts.push(prefix + name);
+                }
+              }
+            }
+            return { ...rc, options: opts };
+          });
+
+          const subcatKey = subTrail[0] || "general";
+          const subcatLabel = subTrail.length > 0 ? subTrail.join(" / ") : "基本";
+
+          const layerList = Object.values(layers);
+          const hasStdLayer = layerList.some(l => !l.custom_animation);
+          const customLayerAnims = new Set(layerList.filter(l => l.custom_animation).map(l => l.custom_animation));
+          const validAnimations = (meta.animations || []).filter(a =>
+            ANIM_CONFIG[a]?.custom ? customLayerAnims.has(a) : hasStdLayer
+          );
+          if (validAnimations.length === 0 && customLayerAnims.size > 0) {
+            validAnimations.push(...customLayerAnims);
+          }
+
+          const entry = {
+            id,
+            name: meta.name || id,
+            typeName: meta.type_name || "",
+            topCat,
+            subcatKey,
+            subcatLabel,
+            required: meta.required || ["male"],
+            animations: validAnimations,
+            meta,
+            layers,
+            credits,
+            ...licInfo,
+            variants,
+            hasRecolors,
+            recolorChannels,
+            variantCount: hasRecolors
+              ? (recolorChannels[0]?.options?.length || 0)
+              : variants.length,
+            searchText: (
+              id + " " + (meta.name || "") + " " + topCat + " " + (CAT_LABELS[topCat] || "") + " " +
+              subcatLabel + " " + licInfo.authors.join(" ") + " " + licInfo.licenses.join(" ")
+            ).toLowerCase()
+          };
+          list.push(entry);
+
+          if (!catMap[topCat]) catMap[topCat] = { count: 0, subcats: new Map() };
+          catMap[topCat].count++;
+          if (!catMap[topCat].subcats.has(subcatKey)) {
+            catMap[topCat].subcats.set(subcatKey, { label: formatSubcatLabel(subcatKey), count: 0 });
+          }
+          catMap[topCat].subcats.get(subcatKey).count++;
+        }
+
+        if (node.children) {
+          const entries = Object.entries(node.children).sort((a, b) => (a[1].priority ?? 50) - (b[1].priority ?? 50));
+          for (const [k, child] of entries) {
+            walkTree(child, topCat, [...subTrail, child.label || formatSubcatLabel(k)]);
+          }
+        }
+      }
+
+      const topEntries = Object.entries(state.categoryTree.children || {})
+        .sort((a, b) => (a[1].priority ?? 50) - (b[1].priority ?? 50));
+      for (const [topKey, topNode] of topEntries) {
+        walkTree(topNode, topKey, []);
+      }
+
+      // Catch any items not in tree just in case
+      for (const id of Object.keys(state.itemMetadata)) {
+        if (!seen.has(id)) {
+          const topCat = state.itemMetadata[id].path?.[0] || "body";
+          walkTree({ items: [id] }, topCat, []);
+        }
+      }
+
+      state.catalog = list;
+      state.catMap = catMap;
+    }
+
+    function formatSubcatLabel(key) {
+      if (key === "general") return "基本";
+      return key.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    // --- Palette & Recolor Engine ---
+    function parseHex(hex) {
+      const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex || "");
+      return m ? { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) } : null;
+    }
+
+    function parsePaletteKey(key, matDef) {
+      const k = key || matDef?.base || "";
+      const parts = k.split(".").reverse();
+      let name = parts[0];
+      let ver = parts[1];
+      let mat = parts[2];
+      if (!mat) {
+        if (ver && state.paletteMetadata?.materials?.[ver]) {
+          mat = ver;
+          ver = undefined;
+        } else {
+          mat = matDef?.material;
+        }
+      }
+      if (!ver) ver = matDef?.default || "ulpc";
+      return [mat, ver, name];
+    }
+
+    function getSourceColors(rc) {
+      const matDef = state.paletteMetadata?.materials?.[rc.material];
+      if (!matDef) return null;
+      if (rc.source) return rc.source;
+      const [ver, name] = rc.base ? rc.base.split(".") : [matDef.default, matDef.base];
+      return matDef.palettes?.[ver]?.[name] || null;
+    }
+
+    function getTargetColors(rc, key) {
+      const mats = state.paletteMetadata?.materials;
+      if (!mats) return null;
+      const baseMatDef = mats[rc.material];
+      if (!baseMatDef) return null;
+      const [mat, ver, name] = parsePaletteKey(key, { material: rc.material, default: rc.default || baseMatDef.default, base: rc.base });
+      const targetMatDef = mats[mat] || baseMatDef;
+      return targetMatDef.palettes?.[ver]?.[name] || null;
+    }
+
+    function recolorImage(img, recolorPairs, cacheKey) {
+      if (!recolorPairs || recolorPairs.length === 0) return img;
+      if (recolorCache.has(cacheKey)) return recolorCache.get(cacheKey);
+
+      const mapList = [];
+      for (const { source, target } of recolorPairs) {
+        if (!source || !target) continue;
+        const len = Math.min(source.length, target.length);
+        for (let i = 0; i < len; i++) {
+          const s = parseHex(source[i]);
+          const t = parseHex(target[i]);
+          if (s && t && (s.r !== t.r || s.g !== t.g || s.b !== t.b)) {
+            mapList.push({ s, t });
+          }
+        }
+      }
+      if (mapList.length === 0) return img;
+
+      const c = document.createElement("canvas");
+      c.width = img.width;
+      c.height = img.height;
+      const ctx = c.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0);
+      try {
+        const imgData = ctx.getImageData(0, 0, c.width, c.height);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] === 0) continue;
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          for (let j = 0; j < mapList.length; j++) {
+            const { s, t } = mapList[j];
+            if (Math.abs(r - s.r) <= 1 && Math.abs(g - s.g) <= 1 && Math.abs(b - s.b) <= 1) {
+              d[i] = t.r;
+              d[i + 1] = t.g;
+              d[i + 2] = t.b;
+              break;
+            }
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+      } catch (e) {
+        console.warn("Canvas recolor skipped:", e);
+        return img;
+      }
+
+      if (recolorCache.size >= MAX_RECOLOR_CACHE) {
+        const firstKey = recolorCache.keys().next().value;
+        recolorCache.delete(firstKey);
+      }
+      recolorCache.set(cacheKey, c);
+      return c;
+    }
+
+    // --- Item Path & Choice Helpers ---
+    function getChoice(entry) {
+      if (!state.itemChoices.has(entry.id)) {
+        const rec = {};
+        if (entry.hasRecolors) {
+          entry.recolorChannels.forEach((rc, idx) => {
+            // Default to base palette if available in options, otherwise first option
+            const baseShort = rc.base ? rc.base.split(".").pop() : null;
+            const defaultOpt = (baseShort && rc.options.includes(baseShort))
+              ? baseShort
+              : (rc.options[0] || baseShort || "");
+            rec[idx] = defaultOpt;
+          });
+        }
+        state.itemChoices.set(entry.id, {
+          variant: entry.variants[0] || "",
+          recolors: rec
+        });
+      }
+      return state.itemChoices.get(entry.id);
+    }
+
+    function resolveLayerTemplate(pathStr, meta, bodyType) {
+      if (!pathStr || !pathStr.includes("${")) return pathStr;
+      return pathStr.replace(/\$\{(.*?)\}/g, (_, key) => {
+        const repMap = meta.replace_in_path?.[key];
+        if (repMap) {
+          if (key === "head") {
+            if (bodyType === "female" || bodyType === "pregnant" || bodyType === "teen") return repMap.Human_Female || Object.values(repMap)[0];
+            return repMap.Human_Male || Object.values(repMap)[0];
+          }
+          return Object.values(repMap)[0];
+        }
+        return "male";
+      });
+    }
+
+    function buildLayerUrls(entry, bodyType, anim, choice) {
+      const results = [];
+      const layersObj = entry.layers || {};
+      const animCfg = ANIM_CONFIG[anim] || { folder: anim };
+      const isCustomAnim = !!animCfg.custom;
+
+      for (let n = 1; n <= 9; n++) {
+        const layer = layersObj[`layer_${n}`];
+        if (!layer) break;
+
+        if (isCustomAnim) {
+          if (layer.custom_animation !== anim) continue;
+        } else {
+          if (layer.custom_animation) continue;
+        }
+
+        let rawPath = layer[bodyType] || layer[entry.required[0]];
+        if (!rawPath) continue;
+        rawPath = resolveLayerTemplate(rawPath, entry.meta, bodyType);
+
+        const variantFile = (choice.variant || "").replaceAll(" ", "_");
+        let fullPath;
+        if (layer.custom_animation) {
+          if (entry.hasRecolors) {
+            fullPath = `spritesheets/${rawPath}.png`;
+          } else {
+            fullPath = `spritesheets/${rawPath}${variantFile}.png`;
+          }
+        } else {
+          const folder = animCfg.folder || anim;
+          if (entry.hasRecolors) {
+            fullPath = `spritesheets/${rawPath}${folder}.png`;
+          } else {
+            fullPath = `spritesheets/${rawPath}${folder}/${variantFile}.png`;
+          }
+        }
+
+        results.push({
+          url: BASE_URL + fullPath,
+          zPos: layer.zPos ?? 100,
+          frameSize: layer.custom_animation ? (ANIM_CONFIG[layer.custom_animation]?.frameSize || 64) : 64,
+          entry,
+          choice
+        });
+      }
+      return results;
+    }
+
+    function getRecolorPairsForEntry(entry, choice) {
+      if (!entry.hasRecolors) return { pairs: [], key: "" };
+      const pairs = [];
+      const parts = [];
+      entry.recolorChannels.forEach((rc, idx) => {
+        const selectedKey = choice.recolors[idx];
+        if (!selectedKey) return;
+        const source = getSourceColors(rc);
+        const target = getTargetColors(rc, selectedKey);
+        if (source && target) {
+          pairs.push({ source, target });
+          parts.push(`${idx}:${selectedKey}`);
+        }
+      });
+      return { pairs, key: parts.join("|") };
+    }
+
+    // --- Mannequin Helper ---
+    function getMannequinEntries(bodyType, activeEntry) {
+      if (!state.showMannequin) return [];
+      const res = [];
+      const activeIsBody = activeEntry && (activeEntry.id === "body" || activeEntry.typeName === "body");
+      const activeIsHead = activeEntry && activeEntry.typeName === "head";
+
+      if (!activeIsBody) {
+        const bodyEntry = state.catalog.find(e => e.id === "body");
+        if (bodyEntry && bodyEntry.required.includes(bodyType)) {
+          res.push({
+            entry: bodyEntry,
+            choice: { variant: "", recolors: { 0: "light" } }
+          });
+        }
+      }
+      if (!activeIsHead) {
+        const headId = bodyType === "child"
+          ? "heads_human_child"
+          : (bodyType === "female" || bodyType === "pregnant" || bodyType === "teen")
+            ? "heads_human_female"
+            : "heads_human_male";
+        const headEntry = state.catalog.find(e => e.id === headId);
+        if (headEntry && headEntry.required.includes(bodyType)) {
+          res.push({
+            entry: headEntry,
+            choice: { variant: "", recolors: { 0: "light" } }
+          });
+        }
+      }
+      return res;
+    }
+
+    // --- Stage Loader & Animator ---
+    async function refreshStage() {
+      const entry = state.catalog.find(e => e.id === state.selectedId);
+      if (!entry) return;
+
+      const token = ++state.stageRenderToken;
+      const canvas = document.getElementById("stageCanvas");
+      canvas.classList.add("loading");
+
+      // Determine effective bodyType & animation
+      if (!entry.required.includes(state.bodyType)) {
+        state.bodyType = entry.required[0] || "male";
+      }
+      if (!entry.animations.includes(state.animation)) {
+        state.animation = entry.animations.includes("walk") ? "walk" : (entry.animations[0] || "walk");
+      }
+
+      const animCfg = ANIM_CONFIG[state.animation] || { frameSize: 64, rows: 4, cycle: [0] };
+      const stageFrameSize = animCfg.frameSize || 64;
+      state.stageFrameSize = stageFrameSize;
+
+      // Update UI badges and bars
+      updateStageHeader(entry);
+      renderBodyTypeStrip(entry);
+      renderAnimStrip(entry);
+      renderVariantStrip(entry);
+      updateDirectionButtons(animCfg);
+
+      // Build layer descriptors: Mannequin + Pinned + Active Item
+      const layerSpecs = [];
+      const baseAnimForMannequin = animCfg.custom ? (animCfg.baseAnim || "walk") : state.animation;
+
+      // 1. Mannequin
+      const mannequinList = getMannequinEntries(state.bodyType, entry);
+      for (const m of mannequinList) {
+        if (m.entry.animations.includes(baseAnimForMannequin)) {
+          const urls = buildLayerUrls(m.entry, state.bodyType, baseAnimForMannequin, m.choice);
+          urls.forEach(u => layerSpecs.push({ ...u, isBase: true }));
+        }
+      }
+
+      // 2. Pinned items (skip if same id or conflicting body/head with active)
+      for (const [pid, pChoice] of state.pinned.entries()) {
+        if (pid === entry.id) continue;
+        const pEntry = state.catalog.find(e => e.id === pid);
+        if (!pEntry || !pEntry.required.includes(state.bodyType)) continue;
+        const pAnim = pEntry.animations.includes(state.animation)
+          ? state.animation
+          : (pEntry.animations.includes(baseAnimForMannequin) ? baseAnimForMannequin : null);
+        if (!pAnim) continue;
+        const urls = buildLayerUrls(pEntry, state.bodyType, pAnim, pChoice);
+        urls.forEach(u => layerSpecs.push({ ...u, isBase: !ANIM_CONFIG[pAnim]?.custom }));
+      }
+
+      // 3. Active item
+      const activeChoice = getChoice(entry);
+      const activeUrls = buildLayerUrls(entry, state.bodyType, state.animation, activeChoice);
+      activeUrls.forEach(u => layerSpecs.push({ ...u, isActive: true }));
+
+      layerSpecs.sort((a, b) => a.zPos - b.zPos);
+
+      // Load all needed images in parallel (high priority)
+      const loaded = await Promise.all(layerSpecs.map(async (spec) => {
+        const img = await loadImage(spec.url, true);
+        if (!img) return null;
+        const { pairs, key } = getRecolorPairsForEntry(spec.entry, spec.choice);
+        const finalImg = pairs.length > 0
+          ? recolorImage(img, pairs, spec.url + "#" + key)
+          : img;
+        return {
+          ...spec,
+          img: finalImg,
+          cols: Math.max(1, Math.floor(finalImg.width / spec.frameSize)),
+          rows: Math.max(1, Math.floor(finalImg.height / spec.frameSize))
+        };
+      }));
+
+      if (token !== state.stageRenderToken) return;
+
+      state.stageLayers = loaded.filter(Boolean);
+      state.animStep = 0;
+      canvas.classList.remove("loading");
+      drawStageFrame();
+    }
+
+    function drawStageFrame() {
+      const canvas = document.getElementById("stageCanvas");
+      const ctx = canvas.getContext("2d");
+      const zoom = ZOOMS[state.zoomIdx];
+      const fs = state.stageFrameSize;
+
+      // Keep display size nicely bounded inside stage
+      const maxVisual = window.innerWidth >= 900 ? 310 : 196;
+      let displaySize = fs * zoom;
+      if (displaySize > maxVisual) {
+        displaySize = Math.max(fs, Math.floor(maxVisual / 32) * 32);
+      }
+
+      if (canvas.width !== fs || canvas.height !== fs) {
+        canvas.width = fs;
+        canvas.height = fs;
+      }
+      canvas.style.width = displaySize + "px";
+      canvas.style.height = displaySize + "px";
+
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, fs, fs);
+
+      const animCfg = ANIM_CONFIG[state.animation] || { cycle: [0], rows: 4 };
+      const cycle = animCfg.cycle || [0];
+      const frameCol = cycle[state.animStep % cycle.length];
+
+      for (const layer of state.stageLayers) {
+        const row = layer.rows === 1 ? 0 : Math.min(state.direction, layer.rows - 1);
+        const col = Math.min(frameCol, layer.cols - 1);
+        const sx = col * layer.frameSize;
+        const sy = row * layer.frameSize;
+        const offset = Math.floor((fs - layer.frameSize) / 2);
+        ctx.drawImage(
+          layer.img,
+          sx, sy, layer.frameSize, layer.frameSize,
+          offset, offset, layer.frameSize, layer.frameSize
+        );
+      }
+    }
+
+    function animationLoop(ts) {
+      if (state.playing && state.stageLayers.length > 0) {
+        const speed = SPEEDS[state.speedIdx];
+        const interval = 135 / speed;
+        if (ts - state.lastFrameTime >= interval) {
+          state.lastFrameTime = ts;
+          state.animStep++;
+          drawStageFrame();
+        }
+      }
+      requestAnimationFrame(animationLoop);
+    }
+
+    // --- UI Rendering ---
+    function initUI() {
+      renderCategoryTabs();
+      applyFilters(true);
+      bindEvents();
+      requestAnimationFrame(animationLoop);
+    }
+
+    function updateStageHeader(entry) {
+      const idx = state.filtered.findIndex(e => e.id === entry.id);
+      const posStr = idx >= 0 ? `${idx + 1}/${state.filtered.length}` : "";
+      document.getElementById("stageItemName").textContent = `${entry.name} ${posStr ? `(${posStr})` : ""}`;
+
+      const metaEl = document.getElementById("stageItemMeta");
+      const catLabel = CAT_LABELS[entry.topCat] || entry.topCat;
+      const licClass = entry.commercialSafe ? "safe" : "copyleft";
+      metaEl.innerHTML = `
+        <span class="mini-tag">${catLabel} · ${entry.subcatLabel}</span>
+        <span class="mini-tag ${licClass}">${entry.shortBadge}</span>
+        <span class="mini-tag">${entry.variantCount} 色/款 · ${entry.animations.length} 動作</span>
+      `;
+
+      const pinBtn = document.getElementById("btnPinItem");
+      const isPinned = state.pinned.has(entry.id);
+      pinBtn.classList.toggle("active", isPinned);
+      pinBtn.textContent = isPinned ? "📌已疊穿" : "📌疊穿";
+
+      const pinnedTopBtn = document.getElementById("btnPinnedModal");
+      pinnedTopBtn.style.display = state.pinned.size > 0 ? "inline-flex" : "none";
+      pinnedTopBtn.classList.toggle("pin-active", state.pinned.size > 0);
+      document.getElementById("pinnedCount").textContent = state.pinned.size;
+    }
+
+    function updateDirectionButtons(animCfg) {
+      const isSingleRow = animCfg.rows === 1;
+      document.querySelectorAll("#dirGroup .dir-btn").forEach(btn => {
+        const d = Number(btn.dataset.dir);
+        btn.classList.toggle("active", !isSingleRow && d === state.direction);
+        btn.style.opacity = isSingleRow ? "0.35" : "1";
+      });
+    }
+
+    function renderBodyTypeStrip(entry) {
+      const row = document.getElementById("bodyTypeRow");
+      row.innerHTML = `<span class="strip-label">體型</span>`;
+      for (const bt of BODY_TYPES) {
+        const supported = entry.required.includes(bt.id);
+        const btn = document.createElement("button");
+        btn.className = "chip" + (state.bodyType === bt.id ? " active" : "") + (!supported ? " disabled" : "");
+        btn.textContent = bt.label;
+        btn.onclick = () => {
+          state.bodyType = bt.id;
+          refreshStage();
+        };
+        row.appendChild(btn);
+      }
+    }
+
+    function renderAnimStrip(entry) {
+      const row = document.getElementById("animRow");
+      row.innerHTML = `<span class="strip-label">動作</span>`;
+      for (const anim of entry.animations) {
+        const cfg = ANIM_CONFIG[anim];
+        const btn = document.createElement("button");
+        btn.className = "chip" + (state.animation === anim ? " active" : "");
+        btn.textContent = cfg ? cfg.label : anim;
+        btn.onclick = () => {
+          state.animation = anim;
+          refreshStage();
+        };
+        row.appendChild(btn);
+      }
+    }
+
+    function renderVariantStrip(entry) {
+      const chRow = document.getElementById("channelRow");
+      const row = document.getElementById("variantRow");
+      const choice = getChoice(entry);
+
+      if (entry.hasRecolors && entry.recolorChannels.length > 1) {
+        chRow.style.display = "flex";
+        chRow.innerHTML = `<span class="strip-label">部位</span>`;
+        if (state.activeChannelIdx >= entry.recolorChannels.length) state.activeChannelIdx = 0;
+        entry.recolorChannels.forEach((rc, idx) => {
+          const btn = document.createElement("button");
+          btn.className = "chip" + (state.activeChannelIdx === idx ? " active" : "");
+          btn.textContent = rc.label || rc.material || `通道 ${idx + 1}`;
+          btn.onclick = () => {
+            state.activeChannelIdx = idx;
+            renderVariantStrip(entry);
+          };
+          chRow.appendChild(btn);
+        });
+      } else {
+        chRow.style.display = "none";
+        state.activeChannelIdx = 0;
+      }
+
+      row.innerHTML = `<span class="strip-label">${entry.hasRecolors ? "色盤" : "款式"}</span>`;
+
+      if (entry.hasRecolors) {
+        const rc = entry.recolorChannels[state.activeChannelIdx];
+        if (!rc) return;
+        const selectedKey = choice.recolors[state.activeChannelIdx];
+        const opts = rc.options || [];
+        // Show all options (with color preview dots from paletteMetadata)
+        const frag = document.createDocumentFragment();
+        for (const key of opts) {
+          const colors = getTargetColors(rc, key);
+          const btn = document.createElement("button");
+          btn.className = "swatch-btn" + (selectedKey === key ? " active" : "");
+          const dot = document.createElement("span");
+          dot.className = "swatch-dot";
+          if (colors && colors.length >= 2) {
+            const c1 = colors[Math.floor(colors.length * 0.72)] || colors[colors.length - 1];
+            const c2 = colors[Math.floor(colors.length * 0.35)] || colors[0];
+            dot.style.background = `linear-gradient(135deg, ${c1}, ${c2})`;
+          } else {
+            dot.style.background = "#7d8590";
+          }
+          const shortName = key.replace(/^all\.lpcr\./, "lpcr·").replace(/^cloth\./, "").replace(/^metal\./, "");
+          btn.appendChild(dot);
+          btn.appendChild(document.createTextNode(shortName));
+          btn.onclick = () => {
+            choice.recolors[state.activeChannelIdx] = key;
+            if (state.pinned.has(entry.id)) {
+              state.pinned.set(entry.id, { variant: choice.variant, recolors: { ...choice.recolors } });
+            }
+            refreshStage();
+          };
+          frag.appendChild(btn);
+        }
+        row.appendChild(frag);
+      } else {
+        const frag = document.createDocumentFragment();
+        for (const v of entry.variants) {
+          const btn = document.createElement("button");
+          btn.className = "chip" + (choice.variant === v ? " active" : "");
+          btn.textContent = v.replace(/_/g, " ");
+          btn.onclick = () => {
+            choice.variant = v;
+            if (state.pinned.has(entry.id)) {
+              state.pinned.set(entry.id, { variant: choice.variant, recolors: { ...choice.recolors } });
+            }
+            refreshStage();
+          };
+          frag.appendChild(btn);
+        }
+        row.appendChild(frag);
+      }
+    }
+
+    function renderCategoryTabs() {
+      const wrap = document.getElementById("catTabs");
+      wrap.innerHTML = "";
+
+      const allBtn = document.createElement("button");
+      allBtn.className = "cat-tab" + (state.activeCat === "all" ? " active" : "");
+      allBtn.innerHTML = `全部 <span class="n">${state.catalog.length}</span>`;
+      allBtn.onclick = () => {
+        state.activeCat = "all";
+        state.activeSubcat = "all";
+        renderCategoryTabs();
+        renderSubcatTabs();
+        applyFilters(true);
+      };
+      wrap.appendChild(allBtn);
+
+      for (const [catKey, info] of Object.entries(state.catMap)) {
+        const btn = document.createElement("button");
+        btn.className = "cat-tab" + (state.activeCat === catKey ? " active" : "");
+        btn.innerHTML = `${CAT_LABELS[catKey] || catKey} <span class="n">${info.count}</span>`;
+        btn.onclick = () => {
+          state.activeCat = catKey;
+          state.activeSubcat = "all";
+          renderCategoryTabs();
+          renderSubcatTabs();
+          applyFilters(true);
+        };
+        wrap.appendChild(btn);
+      }
+      renderSubcatTabs();
+    }
+
+    function renderSubcatTabs() {
+      const wrap = document.getElementById("subcatTabs");
+      if (state.activeCat === "all" || !state.catMap[state.activeCat] || state.catMap[state.activeCat].subcats.size <= 1) {
+        wrap.style.display = "none";
+        return;
+      }
+      wrap.style.display = "flex";
+      wrap.innerHTML = "";
+
+      const allSub = document.createElement("button");
+      allSub.className = "subcat-tab" + (state.activeSubcat === "all" ? " active" : "");
+      allSub.textContent = "全部子類";
+      allSub.onclick = () => {
+        state.activeSubcat = "all";
+        renderSubcatTabs();
+        applyFilters(true);
+      };
+      wrap.appendChild(allSub);
+
+      for (const [subKey, subInfo] of state.catMap[state.activeCat].subcats.entries()) {
+        const btn = document.createElement("button");
+        btn.className = "subcat-tab" + (state.activeSubcat === subKey ? " active" : "");
+        btn.textContent = `${subInfo.label} (${subInfo.count})`;
+        btn.onclick = () => {
+          state.activeSubcat = subKey;
+          renderSubcatTabs();
+          applyFilters(true);
+        };
+        wrap.appendChild(btn);
+      }
+    }
+
+    // --- Visual Grid with Lazy Thumbnail Rendering ---
+    let thumbObserver = null;
+
+    function applyFilters(selectFirstIfMissing = false) {
+      const q = state.searchQuery.trim().toLowerCase();
+      state.filtered = state.catalog.filter(e => {
+        if (state.activeCat !== "all" && e.topCat !== state.activeCat) return false;
+        if (state.activeSubcat !== "all" && e.subcatKey !== state.activeSubcat) return false;
+        if (state.safeOnly && !e.commercialSafe) return false;
+        if (q && !e.searchText.includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById("countBadge").textContent = `${state.filtered.length} / ${state.catalog.length}`;
+
+      if (selectFirstIfMissing && state.filtered.length > 0) {
+        if (!state.selectedId || !state.filtered.some(e => e.id === state.selectedId)) {
+          state.selectedId = state.filtered[0].id;
+          refreshStage();
+        }
+      }
+
+      renderAssetGrid();
+    }
+
+    function renderAssetGrid() {
+      const grid = document.getElementById("assetGrid");
+      const scrollEl = document.getElementById("gridScroll");
+      if (thumbObserver) thumbObserver.disconnect();
+      grid.innerHTML = "";
+      scrollEl.scrollTop = 0;
+
+      if (state.filtered.length === 0) {
+        grid.innerHTML = `<div class="empty-state">找不到符合條件的素材，試試清除搜尋或關閉「商用」篩選。</div>`;
+        return;
+      }
+
+      thumbObserver = new IntersectionObserver((entries) => {
+        for (const io of entries) {
+          if (io.isIntersecting) {
+            const card = io.target;
+            thumbObserver.unobserve(card);
+            renderCardThumbnail(card.dataset.id, card);
+          }
+        }
+      }, { root: scrollEl, rootMargin: "220px" });
+
+      const frag = document.createDocumentFragment();
+      for (const entry of state.filtered) {
+        const card = document.createElement("div");
+        card.className = "asset-card"
+          + (entry.id === state.selectedId ? " selected" : "")
+          + (state.pinned.has(entry.id) ? " pinned" : "");
+        card.dataset.id = entry.id;
+        card.innerHTML = `
+          <div class="thumb-box">
+            <canvas class="thumb-canvas" width="64" height="64"></canvas>
+            <div class="thumb-placeholder">···</div>
+          </div>
+          <div class="asset-name">${escapeHtml(entry.name)}</div>
+          <div class="asset-sub">
+            <span class="lic-dot ${entry.commercialSafe ? "safe" : "copyleft"}"></span>
+            <span>${entry.shortBadge}</span>
+            <span>·</span>
+            <span>${entry.variantCount}款</span>
+          </div>
+        `;
+        card.onclick = () => selectItem(entry.id, false);
+        frag.appendChild(card);
+        thumbObserver.observe(card);
+      }
+      grid.appendChild(frag);
+    }
+
+    async function renderCardThumbnail(id, cardEl) {
+      const entry = state.catalog.find(e => e.id === id);
+      if (!entry) return;
+      const canvas = cardEl.querySelector("canvas");
+      const placeholder = cardEl.querySelector(".thumb-placeholder");
+      if (!canvas) return;
+
+      const bt = entry.required.includes("male") ? "male" : (entry.required[0] || "male");
+      const anim = entry.animations.includes("walk") ? "walk" : (entry.animations[0] || "walk");
+      const choice = getChoice(entry);
+      const specs = buildLayerUrls(entry, bt, anim, choice).sort((a, b) => a.zPos - b.zPos);
+
+      const imgs = await Promise.all(specs.map(async s => {
+        const img = await loadImage(s.url, false);
+        return img ? { ...s, img } : null;
+      }));
+      const valid = imgs.filter(Boolean);
+      if (placeholder) placeholder.remove();
+      if (valid.length === 0) return;
+
+      const fs = valid[0].frameSize || 64;
+      canvas.width = fs;
+      canvas.height = fs;
+      const ctx = canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, fs, fs);
+
+      const pRow = entry.meta.preview_row ?? 2;
+      const pCol = entry.meta.preview_column ?? 0;
+
+      for (const layer of valid) {
+        const maxRows = Math.max(1, Math.floor(layer.img.height / layer.frameSize));
+        const maxCols = Math.max(1, Math.floor(layer.img.width / layer.frameSize));
+        const r = Math.min(pRow, maxRows - 1);
+        const c = Math.min(pCol, maxCols - 1);
+        ctx.drawImage(
+          layer.img,
+          c * layer.frameSize, r * layer.frameSize, layer.frameSize, layer.frameSize,
+          0, 0, fs, fs
+        );
+      }
+    }
+
+    function selectItem(id, scrollIntoView = true) {
+      if (state.selectedId === id) return;
+      const prev = document.querySelector(`.asset-card.selected`);
+      if (prev) prev.classList.remove("selected");
+
+      state.selectedId = id;
+      state.activeChannelIdx = 0;
+
+      const nextCard = document.querySelector(`.asset-card[data-id="${CSS.escape(id)}"]`);
+      if (nextCard) {
+        nextCard.classList.add("selected");
+        if (scrollIntoView) {
+          nextCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      }
+      refreshStage();
+    }
+
+    function stepItem(delta) {
+      if (state.filtered.length === 0) return;
+      const idx = state.filtered.findIndex(e => e.id === state.selectedId);
+      const nextIdx = (idx + delta + state.filtered.length) % state.filtered.length;
+      selectItem(state.filtered[nextIdx].id, true);
+    }
+
+    // --- Modals (Full Sheet / Credits / Pinned Layers) ---
+    function openModal(title, htmlContent) {
+      document.getElementById("modalTitle").textContent = title;
+      const body = document.getElementById("modalBody");
+      body.innerHTML = htmlContent;
+      document.getElementById("modalBackdrop").classList.add("open");
+      return body;
+    }
+
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+    }
+
+    function openSheetModal() {
+      const entry = state.catalog.find(e => e.id === state.selectedId);
+      if (!entry) return;
+      const activeLayers = state.stageLayers.filter(l => l.isActive);
+      const body = openModal(`整張 Spritesheet · ${entry.name}`, `
+        <div style="margin-bottom:10px;color:var(--text-dim);font-size:12px;">
+          動作：<b>${ANIM_CONFIG[state.animation]?.label || state.animation}</b> ｜ 體型：<b>${state.bodyType}</b> ｜ 單格尺寸：<b>${state.stageFrameSize}×${state.stageFrameSize}px</b>
+        </div>
+        <div id="sheetPreviewBox" class="sheet-preview-box stage-bg-checker"></div>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="btnDownloadSheet" class="icon-btn active" style="flex:1;height:38px;">⬇ 下載此動作 PNG</button>
+          <a href="${BASE_URL}" target="_blank" rel="noopener" class="icon-btn" style="height:38px;text-decoration:none;">開啟官方產生器 ↗</a>
+        </div>
+      `);
+
+      const box = body.querySelector("#sheetPreviewBox");
+      if (activeLayers.length === 0) {
+        box.innerHTML = `<div style="padding:20px;color:var(--text-dim);">目前動作無可顯示的圖層</div>`;
+        return;
+      }
+
+      const w = activeLayers[0].img.width;
+      const h = activeLayers[0].img.height;
+      const out = document.createElement("canvas");
+      out.width = w;
+      out.height = h;
+      out.style.maxWidth = "100%";
+      out.style.height = "auto";
+      const ctx = out.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+      for (const l of activeLayers) ctx.drawImage(l.img, 0, 0);
+      box.appendChild(out);
+
+      body.querySelector("#btnDownloadSheet").onclick = () => {
+        const a = document.createElement("a");
+        a.download = `${entry.id}_${state.bodyType}_${state.animation}.png`;
+        a.href = out.toDataURL("image/png");
+        a.click();
+        showToast("已匯出 PNG 精靈圖");
+      };
+    }
+
+    function openCreditsModal() {
+      const entry = state.catalog.find(e => e.id === state.selectedId);
+      if (!entry) return;
+      const cards = (entry.credits || []).map(c => `
+        <div class="credit-card">
+          <div style="font-weight:700;margin-bottom:4px;">${escapeHtml((c.authors || ["Unknown"]).join(", "))}</div>
+          <div style="margin-bottom:6px;display:flex;gap:4px;flex-wrap:wrap;">
+            ${(c.licenses || []).map(l => `<span class="mini-tag ${/^CC0|^OGA-BY/i.test(l) ? "safe" : "copyleft"}">${escapeHtml(l)}</span>`).join("")}
+          </div>
+          ${c.file ? `<div style="font-size:11px;color:var(--text-dim);margin-bottom:4px;">路徑：<code>${escapeHtml(c.file)}</code></div>` : ""}
+          ${c.notes ? `<div style="font-size:12px;color:#c9d1d9;margin-bottom:4px;">備註：${escapeHtml(c.notes)}</div>` : ""}
+          ${(c.urls || []).map(u => `<div style="font-size:11px;"><a href="${escapeHtml(u)}" target="_blank" rel="noopener">${escapeHtml(u)}</a></div>`).join("")}
+        </div>
+      `).join("");
+
+      openModal(`作者與授權 · ${entry.name}`, `
+        <div style="margin-bottom:10px;padding:10px 12px;border-radius:10px;background:${entry.commercialSafe ? "rgba(63,185,80,0.12)" : "rgba(210,153,34,0.12)"};border:1px solid ${entry.commercialSafe ? "rgba(63,185,80,0.35)" : "rgba(210,153,34,0.35)"};font-size:12px;">
+          ${entry.commercialSafe
+            ? "✅ <b>商用／DRM 友善</b>：此素材所有圖層皆提供 CC0 或 OGA-BY 授權（OGA-BY 需保留作者署名）。"
+            : "⚠️ <b>注意授權條款</b>：此素材包含 CC-BY / CC-BY-SA / GPL 條款，使用於商業或閉源專案前請確認署名、無 DRM 與衍生分享規範。"}
+        </div>
+        ${cards || "<div style='color:var(--text-dim)'>無授權紀錄</div>"}
+      `);
+    }
+
+    function openPinnedModal() {
+      const rows = [...state.pinned.keys()].map(pid => {
+        const e = state.catalog.find(x => x.id === pid);
+        if (!e) return "";
+        return `
+          <div class="pinned-row">
+            <div>
+              <div style="font-weight:700;font-size:13px;">${escapeHtml(e.name)}</div>
+              <div style="font-size:11px;color:var(--text-dim);">${CAT_LABELS[e.topCat] || e.topCat} · ${e.shortBadge}</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="icon-btn" data-jump="${escapeHtml(pid)}">查看</button>
+              <button class="icon-btn" data-unpin="${escapeHtml(pid)}">移除</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const body = openModal(`已疊穿圖層 (${state.pinned.size})`, `
+        <div style="font-size:12px;color:var(--text-dim);margin-bottom:10px;">
+          固定疊穿的素材會持續穿在角色身上，方便你邊滑動瀏覽其他部位邊試穿搭配。
+        </div>
+        ${rows || "<div style='color:var(--text-dim)'>目前沒有疊穿素材</div>"}
+        ${state.pinned.size > 0 ? `<button id="btnClearPins" class="icon-btn" style="width:100%;height:38px;margin-top:8px;color:var(--danger);border-color:rgba(248,81,73,0.4);">清空全部疊穿</button>` : ""}
+      `);
+
+      body.querySelectorAll("[data-jump]").forEach(btn => {
+        btn.onclick = () => {
+          closeModal();
+          selectItem(btn.dataset.jump, true);
+        };
+      });
+      body.querySelectorAll("[data-unpin]").forEach(btn => {
+        btn.onclick = () => {
+          const pid = btn.dataset.unpin;
+          state.pinned.delete(pid);
+          document.querySelector(`.asset-card[data-id="${CSS.escape(pid)}"]`)?.classList.remove("pinned");
+          refreshStage();
+          if (state.pinned.size === 0) closeModal();
+          else openPinnedModal();
+        };
+      });
+      const clearBtn = body.querySelector("#btnClearPins");
+      if (clearBtn) {
+        clearBtn.onclick = () => {
+          state.pinned.clear();
+          document.querySelectorAll(".asset-card.pinned").forEach(c => c.classList.remove("pinned"));
+          refreshStage();
+          closeModal();
+          showToast("已清空全部疊穿圖層");
+        };
+      }
+    }
+
+    // --- Events & Touch Gestures ---
+    function bindEvents() {
+      document.getElementById("retryBtn").onclick = () => discoverAndLoadMetadata();
+
+      document.getElementById("btnSearchToggle").onclick = () => {
+        const bar = document.getElementById("searchBar");
+        const open = bar.classList.toggle("open");
+        document.getElementById("btnSearchToggle").classList.toggle("active", open);
+        if (open) document.getElementById("searchInput").focus();
+      };
+
+      const searchInput = document.getElementById("searchInput");
+      let searchTimer = null;
+      searchInput.oninput = () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => {
+          state.searchQuery = searchInput.value;
+          applyFilters(true);
+        }, 140);
+      };
+
+      document.getElementById("btnClearSearch").onclick = () => {
+        searchInput.value = "";
+        state.searchQuery = "";
+        applyFilters(true);
+      };
+
+      document.getElementById("btnMannequin").onclick = (e) => {
+        state.showMannequin = !state.showMannequin;
+        e.currentTarget.classList.toggle("active", state.showMannequin);
+        refreshStage();
+        showToast(state.showMannequin ? "已開啟素體參考" : "已關閉素體（僅看單獨素材）");
+      };
+
+      document.getElementById("btnSafeOnly").onclick = (e) => {
+        state.safeOnly = !state.safeOnly;
+        e.currentTarget.classList.toggle("warn-active", state.safeOnly);
+        applyFilters(true);
+        showToast(state.safeOnly ? "僅顯示商用友善素材 (CC0 / OGA-BY)" : "顯示全部授權素材");
+      };
+
+      document.getElementById("btnPinnedModal").onclick = openPinnedModal;
+      document.getElementById("btnSheetModal").onclick = openSheetModal;
+      document.getElementById("btnCreditsModal").onclick = openCreditsModal;
+
+      document.getElementById("btnPinItem").onclick = () => {
+        const entry = state.catalog.find(e => e.id === state.selectedId);
+        if (!entry) return;
+        const card = document.querySelector(`.asset-card[data-id="${CSS.escape(entry.id)}"]`);
+        if (state.pinned.has(entry.id)) {
+          state.pinned.delete(entry.id);
+          card?.classList.remove("pinned");
+          showToast(`已取消疊穿：${entry.name}`);
+        } else {
+          const choice = getChoice(entry);
+          state.pinned.set(entry.id, { variant: choice.variant, recolors: { ...choice.recolors } });
+          card?.classList.add("pinned");
+          showToast(`已固定疊穿：${entry.name}`);
+        }
+        refreshStage();
+      };
+
+      document.getElementById("btnPrev").onclick = () => stepItem(-1);
+      document.getElementById("btnNext").onclick = () => stepItem(1);
+
+      document.querySelectorAll("#dirGroup .dir-btn").forEach(btn => {
+        btn.onclick = () => {
+          state.direction = Number(btn.dataset.dir);
+          updateDirectionButtons(ANIM_CONFIG[state.animation] || { rows: 4 });
+          drawStageFrame();
+        };
+      });
+
+      document.getElementById("btnPlayPause").onclick = (e) => {
+        state.playing = !state.playing;
+        e.currentTarget.textContent = state.playing ? "⏸" : "▶";
+      };
+
+      document.getElementById("btnSpeed").onclick = (e) => {
+        state.speedIdx = (state.speedIdx + 1) % SPEEDS.length;
+        e.currentTarget.textContent = SPEEDS[state.speedIdx] + "x";
+      };
+
+      document.getElementById("btnZoom").onclick = (e) => {
+        state.zoomIdx = (state.zoomIdx + 1) % ZOOMS.length;
+        e.currentTarget.textContent = ZOOMS[state.zoomIdx] + "x";
+        drawStageFrame();
+      };
+
+      document.getElementById("btnBgCycle").onclick = () => {
+        const stage = document.getElementById("stageWrap");
+        stage.classList.remove(BG_MODES[state.bgIdx]);
+        state.bgIdx = (state.bgIdx + 1) % BG_MODES.length;
+        stage.classList.add(BG_MODES[state.bgIdx]);
+      };
+
+      document.getElementById("btnModalClose").onclick = closeModal;
+      document.getElementById("modalBackdrop").onclick = (e) => {
+        if (e.target.id === "modalBackdrop") closeModal();
+      };
+
+      // Touch Swipe on Stage for effortless iPhone thumb browsing
+      const stageWrap = document.getElementById("stageWrap");
+      let touchStartX = 0, touchStartY = 0;
+      stageWrap.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+
+      stageWrap.addEventListener("touchend", (e) => {
+        if (e.changedTouches.length !== 1) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+          stepItem(dx < 0 ? 1 : -1);
+        }
+      }, { passive: true });
+
+      // Keyboard navigation on Desktop
+      window.addEventListener("keydown", (e) => {
+        if (document.activeElement?.tagName === "INPUT") return;
+        if (e.key === "ArrowLeft") stepItem(-1);
+        else if (e.key === "ArrowRight") stepItem(1);
+        else if (e.key === " ") {
+          e.preventDefault();
+          document.getElementById("btnPlayPause").click();
+        }
+      });
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Boot
+    discoverAndLoadMetadata();
+  </script>
+</body>
+</html>
